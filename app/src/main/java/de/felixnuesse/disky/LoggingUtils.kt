@@ -1,9 +1,9 @@
 package de.felixnuesse.disky
 
 import android.content.Context
-import android.os.Environment
 import android.util.Log
 import fr.bipi.treessence.file.FileLoggerTree
+import java.io.File
 import timber.log.Timber
 import timber.log.Timber.Tree
 
@@ -12,12 +12,18 @@ class LoggingUtils {
 
     fun configure(context: Context) {
 
-        val downloadsFolder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        val externalFilesDir = context.getExternalFilesDir(null)
+        val externalFilesDir = try {
+            context.getExternalFilesDir(null)
+        } catch (_: IllegalStateException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+        val logDirectory = selectLogDirectory(externalFilesDir, context.filesDir)
 
         val tree = FileLoggerTree.Builder()
             .withFileName("disky-log-%g.txt")
-            .withDirName((externalFilesDir ?: downloadsFolder).absolutePath)
+            .withDirName(logDirectory.absolutePath)
             .withSizeLimit(5*1048576)
             .withFileLimit(20)
             .withMinPriority(Log.DEBUG)
@@ -28,3 +34,6 @@ class LoggingUtils {
 
     }
 }
+
+internal fun selectLogDirectory(externalFilesDir: File?, internalFilesDir: File): File =
+    externalFilesDir?.takeIf { it.isDirectory } ?: internalFilesDir
