@@ -1,5 +1,6 @@
 package de.felixnuesse.disky.ui.appintro
 
+import android.content.Context
 import android.util.Log
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
@@ -22,11 +23,23 @@ class IdentifiableAppIntroFragment : AppIntroBaseFragment(), SlidePolicy {
         slideLeaveCallback?.onSlideLeavePrevented(slideId)
     }
 
+    override fun onAttach(context: Context) {
+        super.onAttach(context)
+        slideLeaveCallback = context as? SlideLeaveInterface
+    }
+
+    override fun onDetach() {
+        super.onDetach()
+        slideLeaveCallback = null
+    }
+
     override val layoutId: Int get() = com.github.appintro.R.layout.appintro_fragment_intro
 
     var slideId: String = ""
+        get() = arguments?.getString(ARG_SLIDE_ID) ?: field
 
     companion object {
+        private const val ARG_SLIDE_ID = "disky_slide_id"
 
 
         /**
@@ -88,9 +101,10 @@ class IdentifiableAppIntroFragment : AppIntroBaseFragment(), SlidePolicy {
         @JvmStatic
         fun createInstance(sliderPage: SliderPage, id: String, callback: SlideLeaveInterface): IdentifiableAppIntroFragment {
             val slide = IdentifiableAppIntroFragment()
-            slide.arguments = sliderPage.toBundle()
+            val bundle = sliderPage.toBundle()
+            bundle.putString(ARG_SLIDE_ID, id)
+            slide.arguments = bundle
             slide.slideId = id
-            slide.slideLeaveCallback = callback
             return slide
         }
     }
